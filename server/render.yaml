@@ -1,0 +1,10 @@
+# Render.com: «New → Blueprint» с этим файлом. Бесплатный план засыпает без запросов и не хранит файлы; для постоянных аккаунтов добавьте диск (платный) или используйте любой VPS с Dockerfile.
+services:
+  - type: web
+    name: nexora-server
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"

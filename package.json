@@ -1,0 +1,55 @@
+{
+  "name": "nexora-launcher",
+  "version": "1.9.0-beta.1",
+  "description": "NEXORA Launcher — современный лаунчер Minecraft",
+  "main": "main/main.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && electron .",
+    "start": "node build.mjs && electron .",
+    "test": "node test/core.test.js && node test/server.test.js && node test/social.test.js && node test/host.test.js && node test/invite.test.js && node test/loaders.test.js",
+    "dist": "node build.mjs && electron-builder",
+    "server": "node server/server.js"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0",
+    "esbuild": "^0.24.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "build": {
+    "appId": "app.nexora.launcher",
+    "productName": "NEXORA Launcher",
+    "copyright": "NEXORA",
+    "files": [
+      "main/**",
+      "renderer/**",
+      "server/server.js",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "NEXORA Launcher",
+      "artifactName": "NEXORA-Launcher-Setup-${version}.${ext}"
+    }
+  },
+  "author": "NEXORA"
+}
