@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="NEXORA Launcher: неофициальный лаунчер Minecraft для Windows с друзьями, модами и OptiFine.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236d4aff'/%3E%3C/svg%3E">
+<title>NEXORA Launcher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px)}
+body{margin:0}
+/* Layout: sticky bar, split hero (copy + live launcher mock), asymmetric feature grid, steps, FAQ. Violet is the launcher's own accent. */
+:root{
+  --bg:#f6f5fb; --surface:#ffffff; --surface-2:#eeedf7; --fg:#17151f; --muted:#5d5a70; --line:#dcd9ea;
+  --accent:#6d4aff; --accent-fg:#ffffff; --accent-soft:#e8e2ff; --good:#14804a; --warn:#a15c00;
+  --mock-bg:#14121d; --mock-fg:#ecebf5; --mock-mute:#8d8aa3; --mock-line:#2a2740;
+  --display:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f0d17; --surface:#171424; --surface-2:#1e1a30; --fg:#efeef7; --muted:#a09db6; --line:#2c2842;
+  --accent:#8b6cff; --accent-fg:#0f0d17; --accent-soft:#2a2150; --good:#4ade9a; --warn:#f0b04a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f0d17; --surface:#171424; --surface-2:#1e1a30; --fg:#efeef7; --muted:#a09db6; --line:#2c2842;
+  --accent:#8b6cff; --accent-fg:#0f0d17; --accent-soft:#2a2150; --good:#4ade9a; --warn:#f0b04a; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box}
+a{color:inherit}
+h1,h2,h3{font-family:var(--display);line-height:1.12;text-wrap:balance;margin:0}
+.wrap{max-width:1120px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;font:inherit;font-weight:600}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:transparent}
+.btn:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.mono{font-family:var(--mono)}
+
+/* top bar */
+header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.bar .wrap{display:flex;align-items:center;gap:20px;padding:12px 0;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;letter-spacing:.14em;font-size:15px;text-decoration:none}
+.logo i{width:22px;height:22px;border-radius:6px;background:var(--accent);display:block;box-shadow:inset -4px -4px 0 rgba(0,0,0,.18),inset 4px 4px 0 rgba(255,255,255,.28)}
+nav.links{display:flex;gap:18px;margin-left:12px;font-size:14px;color:var(--muted)}
+nav.links a{text-decoration:none}nav.links a:hover{color:var(--fg)}
+.tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+.langs{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.langs button{border:0;background:none;color:var(--muted);padding:7px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.langs button[aria-pressed="true"]{background:var(--accent-soft);color:var(--fg)}
+.themebtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;font-size:15px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:48px;align-items:center;padding-block:72px 56px}
+.pill{display:inline-flex;gap:8px;align-items:center;font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--line);background:var(--surface);padding:5px 12px;border-radius:99px}
+.pill b{color:var(--warn);font-weight:500}
+.hero h1{font-size:clamp(2.3rem,5.4vw,4rem);font-weight:700;letter-spacing:-.02em;margin:18px 0 18px}
+.hero p.lead{font-size:18px;color:var(--muted);max-width:34em;margin:0 0 28px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.hero small{display:block;margin-top:16px;color:var(--muted);font-size:13px}
+
+/* launcher mock (built in HTML, mirrors the real home screen) */
+.mock{background:var(--mock-bg);color:var(--mock-fg);border-radius:16px;border:1px solid var(--mock-line);box-shadow:0 30px 60px -30px rgba(40,20,120,.5);overflow:hidden;font-size:13px;min-width:0}
+.mock .title{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--mock-line);font-weight:700;letter-spacing:.14em;font-size:11px}
+.mock .title em{font-style:normal;background:#8b6cff;color:#0f0d17;padding:2px 8px;border-radius:99px;letter-spacing:0;font-size:10px}
+.mock .title span:last-child{margin-left:auto;display:flex;gap:6px}.mock .title span i{width:9px;height:9px;border-radius:50%;background:var(--mock-line);display:block}
+.mock .body{display:grid;grid-template-columns:128px minmax(0,1fr)}
+.mock .side{padding:12px;border-right:1px solid var(--mock-line);display:flex;flex-direction:column;gap:4px;color:var(--mock-mute)}
+.mock .side div{padding:7px 10px;border-radius:8px}.mock .side .on{background:#2a2150;color:var(--mock-fg)}
+.mock .main{padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.mock .card{border:1px solid var(--mock-line);background:#1a172a;border-radius:12px;padding:14px}
+.mock .tag{display:inline-block;background:#2a2150;color:#b9a6ff;border-radius:99px;padding:2px 10px;font-size:11px}
+.mock h4{margin:8px 0 2px;font-family:var(--display);font-size:20px}
+.mock .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.mock .play{background:linear-gradient(180deg,#9b82ff,#7050ff);color:#0f0d17;font-weight:700;border-radius:10px;padding:10px 22px;letter-spacing:.06em}
+.mock .sel{border:1px solid var(--mock-line);border-radius:10px;padding:9px 12px;color:var(--mock-mute)}
+.mock .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mock .bar{height:6px;border-radius:9px;background:var(--mock-line);margin-top:8px;overflow:hidden}.mock .bar i{display:block;height:100%;background:#8b6cff}
+.mock .mut{color:var(--mock-mute)}
+
+/* sections */
+section{padding-block:64px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+section h2{font-size:clamp(1.7rem,3.4vw,2.5rem);margin:10px 0 36px;letter-spacing:-.015em}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px;padding:20px 0;border-block:1px solid var(--line);color:var(--muted);font-size:14px}
+.facts b{color:var(--fg)}
+.feat{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.f{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;grid-column:span 2;min-width:0}
+.f.big{grid-column:span 4;background:var(--accent-soft);border-color:transparent}
+.f.wide{grid-column:span 6}
+.f h3{font-size:19px;margin-bottom:8px}
+.f p{margin:0;color:var(--muted);font-size:15px}
+.f.big p{color:var(--fg);opacity:.82}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chips span{font-size:13px;border:1px solid color-mix(in srgb,var(--fg) 18%,transparent);border-radius:99px;padding:4px 12px;background:var(--surface)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;counter-reset:s;padding:0;list-style:none;margin:0}
+.steps li{counter-increment:s;border-top:2px solid var(--accent);padding-top:16px;min-width:0}
+.steps li::before{content:counter(s);font-family:var(--mono);color:var(--accent);font-size:13px}
+.steps h3{font-size:18px;margin:6px 0 8px}.steps p{margin:0;color:var(--muted);font-size:15px}
+.note{margin-top:28px;padding:16px 20px;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:14px}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+details summary{cursor:pointer;font-family:var(--display);font-weight:600;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+details summary::after{content:"+";color:var(--accent);font-size:22px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{margin:12px 0 0;color:var(--muted);max-width:46em}
+footer{border-top:1px solid var(--line);padding-block:32px 40px;color:var(--muted);font-size:13px}
+footer .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:space-between}
+footer p{margin:0;max-width:44em}
+
+@media (max-width:860px){
+  .hero{grid-template-columns:minmax(0,1fr);gap:36px;padding-block:44px 32px}
+  .feat{grid-template-columns:minmax(0,1fr)}.f,.f.big,.f.wide{grid-column:auto}
+  .steps{grid-template-columns:minmax(0,1fr)}
+  nav.links{display:none}
+  .mock .body{grid-template-columns:96px minmax(0,1fr)}
+  section{padding-block:44px}
+}
+@media (max-width:460px){.mock .side{display:none}.mock .body{grid-template-columns:minmax(0,1fr)}.mock .two{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.btn{transition:transform .15s}.btn:hover{transform:translateY(-1px)}}
+</style>
+</head>
+<body>
+
+<header class="bar"><div class="wrap">
+  <a class="logo" href="#top"><i></i>NEXORA</a>
+  <nav class="links"><a href="#features" data-i="nav_f"></a><a href="#install" data-i="nav_i"></a><a href="#faq" data-i="nav_q"></a></nav>
+  <div class="tools">
+    <div class="langs" role="group" aria-label="Language">
+      <button data-l="ru" aria-pressed="false">RU</button><button data-l="en" aria-pressed="false">EN</button><button data-l="uk" aria-pressed="false">UK</button><button data-l="pl" aria-pressed="false">PL</button>
+    </div>
+    <button class="themebtn" id="theme" aria-label="Theme">◐</button>
+  </div>
+</div></header>
+
+<main id="top" class="wrap">
+  <div class="hero">
+    <div>
+      <span class="pill"><b>●</b> 1.9.9 Pre Global <span data-i="pill"></span></span>
+      <h1 data-i="h1"></h1>
+      <p class="lead" data-i="lead"></p>
+      <div class="cta">
+        <a class="btn primary" id="dl" href="https://github.com/papasoooooooooon/Nexora-Launcher/releases/latest/download/NEXORA-Launcher-Setup.exe" target="_blank" rel="noopener" data-i="dl"></a>
+        <a class="btn" href="#features" data-i="more"></a>
+      </div>
+      <small data-i="dlnote"></small>
+    </div>
+    <div class="mock" aria-hidden="true">
+      <div class="title">NEXORA <em>1.9.9 Pre Global</em><span><i></i><i></i><i></i></span></div>
+      <div class="body">
+        <div class="side"><div class="on">Home</div><div>Versions</div><div>Mods</div><div>Shaders</div><div>Friends</div><div>Skins</div><div>Optimization</div></div>
+        <div class="main">
+          <div class="card"><span class="tag">Forge + OptiFine · Minecraft 1.20.1</span><h4>Survival</h4>
+            <div class="row"><span class="play">PLAY</span><span class="sel">Survival — 1.20.1</span></div></div>
+          <div class="two">
+            <div class="card"><b>Stats</b><div class="mut" style="margin-top:6px">42 h 15 min</div><div class="bar"><i style="width:72%"></i></div><div class="bar"><i style="width:38%"></i></div></div>
+            <div class="card"><b>Friends</b><div class="mut" style="margin-top:6px">Steve · playing</div><div class="mut">Alex · online</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="facts">
+    <span><b>Fabric · Quilt · Forge · NeoForge · OptiFine</b></span>
+    <span><b>4</b> <span data-i="f_lang"></span></span>
+    <span><b>0</b> <span data-i="f_tel"></span></span>
+    <span><b>Windows</b> <span data-i="f_win"></span></span>
+  </div>
+
+  <section id="features">
+    <div class="eyebrow" data-i="e_f"></div>
+    <h2 data-i="t_f"></h2>
+    <div class="feat">
+      <div class="f big"><h3 data-i="a1t"></h3><p data-i="a1p"></p>
+        <div class="chips"><span data-i="c1"></span><span data-i="c2"></span><span data-i="c3"></span><span data-i="c4"></span><span data-i="c5"></span><span data-i="c6"></span></div></div>
+      <div class="f"><h3 data-i="a2t"></h3><p data-i="a2p"></p></div>
+      <div class="f"><h3 data-i="a3t"></h3><p data-i="a3p"></p></div>
+      <div class="f"><h3 data-i="a4t"></h3><p data-i="a4p"></p></div>
+      <div class="f"><h3 data-i="a5t"></h3><p data-i="a5p"></p></div>
+      <div class="f big wide"><h3 data-i="a6t"></h3><p data-i="a6p"></p></div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="eyebrow" data-i="e_i"></div>
+    <h2 data-i="t_i"></h2>
+    <ol class="steps">
+      <li><h3 data-i="s1t"></h3><p data-i="s1p"></p></li>
+      <li><h3 data-i="s2t"></h3><p data-i="s2p"></p></li>
+      <li><h3 data-i="s3t"></h3><p data-i="s3p"></p></li>
+    </ol>
+    <div class="note" data-i="smart"></div>
+  </section>
+
+  <section id="faq">
+    <div class="eyebrow" data-i="e_q"></div>
+    <h2 data-i="t_q"></h2>
+    <details><summary data-i="q1"></summary><p data-i="r1"></p></details>
+    <details><summary data-i="q2"></summary><p data-i="r2"></p></details>
+    <details><summary data-i="q3"></summary><p data-i="r3"></p></details>
+    <details><summary data-i="q4"></summary><p data-i="r4"></p></details>
+    <details><summary data-i="q5"></summary><p data-i="r5"></p></details>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <p data-i="legal"></p>
+  <p class="mono">NEXORA Launcher 1.9.9 Pre Global</p>
+</div></footer>
+
+<script>
+var T={
+ru:{nav_f:'Возможности',nav_i:'Установка',nav_q:'Вопросы',pill:'тестовая версия',
+ h1:'Запускайте Minecraft. Играйте с друзьями.',
+ lead:'NEXORA — неофициальный лаунчер для Windows: сборки и версии, каталог модов, OptiFine, друзья с чатом и код приглашения вместо настройки роутера.',
+ dl:'Скачать NEXORA Launcher',more:'Что умеет',dlnote:'Установщик Windows. Это тестовая сборка перед версией 2.0.',
+ f_lang:'языка интерфейса',f_tel:'телеметрии',f_win:'в первую очередь',
+ e_f:'Возможности',t_f:'Всё для игры в одном окне',
+ a1t:'Версии, сборки и загрузчики',a1p:'Release, snapshot и старые беты. Для каждой сборки своя память, свои моды и миры. Полный список версий Forge, Fabric, Quilt и NeoForge, фильтр по версиям Minecraft, импорт и экспорт настроек сборки.',
+ c1:'Fabric',c2:'Quilt',c3:'Forge',c4:'NeoForge',c5:'OptiFine',c6:'Forge + OptiFine',
+ a2t:'Каталог Modrinth',a2p:'Моды, шейдеры и текстурпаки с установкой зависимостей. Подборки: хоррор, оружие, оборотни, вампиры, монстры, зомби-апокалипсис и другие. Контент 18+ скрыт.',
+ a3t:'Друзья и чат',a3p:'Заявки, статус «в игре», личные сообщения. Друг добавляется по коду приглашения, а доступ через интернет включается кнопкой, без роутера и VPN.',
+ a4t:'Оптимизация',a4p:'Память, потоки, Java (нужную скачает лаунчер), оптимизированные JVM-флаги и мониторинг процессора и памяти.',
+ a5t:'Подсказки при вылете',a5p:'Лаунчер читает лог и объясняет причину: нехватка памяти, не та Java, конфликт модов, видеодрайвер.',
+ a6t:'Ваш язык и ваш вид',a6p:'Русский, English, Українська и Polski. Тёмная и светлая темы, акцентный цвет, фон, размытие и анимации настраиваются в «Персонализации».',
+ e_i:'Установка',t_i:'Три шага до игры',
+ s1t:'Скачайте установщик',s1p:'Нажмите «Скачать NEXORA Launcher»: загрузится файл NEXORA-Launcher-Setup.exe.',
+ s2t:'Запустите его',s2p:'Выберите папку установки. Ярлыки появятся на рабочем столе и в меню «Пуск».',
+ s3t:'Введите ник и нажмите «Играть»',s3p:'Аккаунт не нужен: можно играть сразу. Он понадобится для друзей и чата.',
+ smart:'Установщик пока без цифровой подписи, поэтому Windows SmartScreen может предупредить. Нажмите «Подробнее», затем «Выполнить в любом случае».',
+ e_q:'Вопросы',t_q:'Коротко о важном',
+ q1:'Нужна ли лицензия Minecraft?',r1:'Для одиночной игры и серверов в режиме offline лицензия не нужна. Для официальных серверов и Realms нужен лицензионный аккаунт Microsoft: лаунчер не обходит эту проверку. Вход через Microsoft запланирован.',
+ q2:'Есть ли контент 18+?',r2:'Нет. Такие моды скрыты в каталоге, а их установка заблокирована.',
+ q3:'Что с приватностью?',r3:'Данные хранятся на вашем компьютере, токен аккаунта шифруется средствами Windows. Телеметрии нет. Лаунчер обращается к серверам Mojang, Modrinth, загрузчиков модов и Adoptium.',
+ q4:'Где скачать OptiFine?',r4:'С optifine.net: файл распространяют его авторы. Выберите скачанный установщик в настройках сборки, дальше всё делает лаунчер.',
+ q5:'Будут ли macOS и Linux?',r5:'Сначала Windows. Остальные системы появятся позже.',
+ legal:'NEXORA — неофициальный лаунчер. Он не связан с Mojang Studios и Microsoft. Minecraft — товарный знак Mojang.'},
+en:{nav_f:'Features',nav_i:'Install',nav_q:'FAQ',pill:'test build',
+ h1:'Launch Minecraft. Play with friends.',
+ lead:'NEXORA is an unofficial Windows launcher: profiles and versions, a mod catalog, OptiFine, friends with chat, and an invite code instead of router setup.',
+ dl:'Download NEXORA Launcher',more:'See features',dlnote:'Windows installer. This is a test build ahead of version 2.0.',
+ f_lang:'interface languages',f_tel:'telemetry',f_win:'first',
+ e_f:'Features',t_f:'Everything for playing, in one window',
+ a1t:'Versions, profiles and loaders',a1p:'Releases, snapshots and old betas. Each profile has its own memory, mods and worlds. Full version lists for Forge, Fabric, Quilt and NeoForge, a Minecraft version filter, and profile import and export.',
+ c1:'Fabric',c2:'Quilt',c3:'Forge',c4:'NeoForge',c5:'OptiFine',c6:'Forge + OptiFine',
+ a2t:'Modrinth catalog',a2p:'Mods, shaders and resource packs with dependencies installed for you. Collections: horror, guns, werewolves, vampires, monsters, zombie apocalypse and more. 18+ content is hidden.',
+ a3t:'Friends and chat',a3p:'Requests, an “in game” status and private messages. Add a friend with an invite code and turn on internet access with one button, no router or VPN.',
+ a4t:'Optimization',a4p:'Memory, threads, Java (downloaded for you), optimized JVM flags and CPU and memory monitoring.',
+ a5t:'Crash hints',a5p:'The launcher reads the log and explains the cause: out of memory, wrong Java, mod conflict, graphics driver.',
+ a6t:'Your language, your look',a6p:'Русский, English, Українська and Polski. Dark and light themes, accent colour, background, blur and animations in Personalization.',
+ e_i:'Install',t_i:'Three steps to play',
+ s1t:'Download the installer',s1p:'Press “Download NEXORA Launcher”: the file NEXORA-Launcher-Setup.exe will download.',
+ s2t:'Run it',s2p:'Pick an install folder. Shortcuts appear on the desktop and in the Start menu.',
+ s3t:'Enter a nickname and press Play',s3p:'No account needed: you can play right away. An account is for friends and chat.',
+ smart:'The installer is not code-signed yet, so Windows SmartScreen may warn you. Click “More info”, then “Run anyway”.',
+ e_q:'FAQ',t_q:'The short answers',
+ q1:'Do I need a Minecraft licence?',r1:'Single-player and offline-mode servers need none. Official servers and Realms need a licensed Microsoft account: the launcher does not bypass that check. Microsoft sign-in is planned.',
+ q2:'Is there 18+ content?',r2:'No. Such mods are hidden in the catalog and their installation is blocked.',
+ q3:'What about privacy?',r3:'Data stays on your computer and the account token is encrypted by Windows. There is no telemetry. The launcher contacts Mojang, Modrinth, mod loader servers and Adoptium.',
+ q4:'Where do I get OptiFine?',r4:'From optifine.net: its authors distribute the file. Select the downloaded installer in the profile settings and the launcher does the rest.',
+ q5:'Will there be macOS and Linux versions?',r5:'Windows comes first. Other systems will follow later.',
+ legal:'NEXORA is an unofficial launcher. It is not affiliated with Mojang Studios or Microsoft. Minecraft is a trademark of Mojang.'},
+uk:{nav_f:'Можливості',nav_i:'Встановлення',nav_q:'Питання',pill:'тестова версія',
+ h1:'Запускайте Minecraft. Грайте з друзями.',
+ lead:'NEXORA — неофіційний лаунчер для Windows: збірки та версії, каталог модів, OptiFine, друзі з чатом і код запрошення замість налаштування роутера.',
+ dl:'Завантажити NEXORA Launcher',more:'Що вміє',dlnote:'Інсталятор Windows. Це тестова збірка перед версією 2.0.',
+ f_lang:'мови інтерфейсу',f_tel:'телеметрії',f_win:'передусім',
+ e_f:'Можливості',t_f:'Усе для гри в одному вікні',
+ a1t:'Версії, збірки та завантажувачі',a1p:'Release, snapshot і старі бети. Для кожної збірки своя пам\'ять, свої моди та світи. Повний список версій Forge, Fabric, Quilt і NeoForge, фільтр за версіями Minecraft, імпорт та експорт налаштувань збірки.',
+ c1:'Fabric',c2:'Quilt',c3:'Forge',c4:'NeoForge',c5:'OptiFine',c6:'Forge + OptiFine',
+ a2t:'Каталог Modrinth',a2p:'Моди, шейдери й текстурпаки з установкою залежностей. Добірки: горор, зброя, перевертні, вампіри, монстри, зомбі-апокаліпсис та інші. Контент 18+ приховано.',
+ a3t:'Друзі та чат',a3p:'Запити, статус «у грі», особисті повідомлення. Друга додають за кодом запрошення, а доступ через інтернет вмикається кнопкою, без роутера та VPN.',
+ a4t:'Оптимізація',a4p:'Пам\'ять, потоки, Java (потрібну завантажить лаунчер), оптимізовані JVM-прапорці та моніторинг процесора й пам\'яті.',
+ a5t:'Підказки при вильоті',a5p:'Лаунчер читає лог і пояснює причину: брак пам\'яті, не та Java, конфлікт модів, відеодрайвер.',
+ a6t:'Ваша мова і ваш вигляд',a6p:'Русский, English, Українська та Polski. Темна й світла теми, акцентний колір, фон, розмиття й анімації налаштовуються в «Персоналізації».',
+ e_i:'Встановлення',t_i:'Три кроки до гри',
+ s1t:'Завантажте інсталятор',s1p:'Натисніть «Завантажити NEXORA Launcher»: завантажиться файл NEXORA-Launcher-Setup.exe.',
+ s2t:'Запустіть його',s2p:'Оберіть папку встановлення. Ярлики з\'являться на робочому столі та в меню «Пуск».',
+ s3t:'Введіть нік і натисніть «Грати»',s3p:'Акаунт не потрібен: можна грати одразу. Він знадобиться для друзів і чату.',
+ smart:'Інсталятор поки без цифрового підпису, тому Windows SmartScreen може попередити. Натисніть «Докладніше», потім «Усе одно виконати».',
+ e_q:'Питання',t_q:'Коротко про важливе',
+ q1:'Чи потрібна ліцензія Minecraft?',r1:'Для одиночної гри та серверів у режимі offline ліцензія не потрібна. Для офіційних серверів і Realms потрібен ліцензійний акаунт Microsoft: лаунчер не обходить цю перевірку. Вхід через Microsoft заплановано.',
+ q2:'Чи є контент 18+?',r2:'Ні. Такі моди приховано в каталозі, а їх встановлення заблоковано.',
+ q3:'Що з приватністю?',r3:'Дані зберігаються на вашому комп\'ютері, токен акаунта шифрується засобами Windows. Телеметрії немає. Лаунчер звертається до серверів Mojang, Modrinth, завантажувачів модів і Adoptium.',
+ q4:'Де взяти OptiFine?',r4:'З optifine.net: файл поширюють його автори. Оберіть завантажений інсталятор у налаштуваннях збірки, решту зробить лаунчер.',
+ q5:'Чи будуть macOS і Linux?',r5:'Спершу Windows. Інші системи з\'являться пізніше.',
+ legal:'NEXORA — неофіційний лаунчер. Він не пов\'язаний з Mojang Studios і Microsoft. Minecraft — торгова марка Mojang.'},
+pl:{nav_f:'Funkcje',nav_i:'Instalacja',nav_q:'Pytania',pill:'wersja testowa',
+ h1:'Uruchom Minecraft. Graj ze znajomymi.',
+ lead:'NEXORA to nieoficjalny launcher dla Windows: profile i wersje, katalog modów, OptiFine, znajomi z czatem i kod zaproszenia zamiast konfiguracji routera.',
+ dl:'Pobierz NEXORA Launcher',more:'Zobacz funkcje',dlnote:'Instalator Windows. To wersja testowa przed wersją 2.0.',
+ f_lang:'języki interfejsu',f_tel:'telemetrii',f_win:'najpierw',
+ e_f:'Funkcje',t_f:'Wszystko do gry w jednym oknie',
+ a1t:'Wersje, profile i loadery',a1p:'Wydania, snapshoty i stare bety. Każdy profil ma własną pamięć, mody i światy. Pełna lista wersji Forge, Fabric, Quilt i NeoForge, filtr wersji Minecraft oraz import i eksport ustawień profilu.',
+ c1:'Fabric',c2:'Quilt',c3:'Forge',c4:'NeoForge',c5:'OptiFine',c6:'Forge + OptiFine',
+ a2t:'Katalog Modrinth',a2p:'Mody, shadery i paczki zasobów z instalacją zależności. Kolekcje: horror, broń, wilkołaki, wampiry, potwory, zombie apokalipsa i inne. Treści 18+ są ukryte.',
+ a3t:'Znajomi i czat',a3p:'Zaproszenia, status „w grze” i prywatne wiadomości. Znajomego dodasz kodem zaproszenia, a dostęp przez internet włączysz jednym przyciskiem, bez routera i VPN.',
+ a4t:'Optymalizacja',a4p:'Pamięć, wątki, Java (pobierana przez launcher), zoptymalizowane flagi JVM oraz monitoring procesora i pamięci.',
+ a5t:'Wskazówki po awarii',a5p:'Launcher czyta log i wyjaśnia przyczynę: brak pamięci, zła Java, konflikt modów, sterownik grafiki.',
+ a6t:'Twój język i wygląd',a6p:'Русский, English, Українська i Polski. Ciemny i jasny motyw, kolor akcentu, tło, rozmycie i animacje w „Personalizacji”.',
+ e_i:'Instalacja',t_i:'Trzy kroki do gry',
+ s1t:'Pobierz instalator',s1p:'Kliknij „Pobierz NEXORA Launcher”: pobierze się plik NEXORA-Launcher-Setup.exe.',
+ s2t:'Uruchom go',s2p:'Wybierz folder instalacji. Skróty pojawią się na pulpicie i w menu Start.',
+ s3t:'Wpisz nick i kliknij „Graj”',s3p:'Konto nie jest potrzebne: możesz grać od razu. Przyda się do znajomych i czatu.',
+ smart:'Instalator nie ma jeszcze podpisu cyfrowego, więc Windows SmartScreen może ostrzec. Kliknij „Więcej informacji”, potem „Uruchom mimo to”.',
+ e_q:'Pytania',t_q:'Krótko o ważnym',
+ q1:'Czy potrzebna jest licencja Minecraft?',r1:'Do gry jednoosobowej i serwerów w trybie offline licencja nie jest potrzebna. Oficjalne serwery i Realms wymagają licencjonowanego konta Microsoft: launcher nie omija tego sprawdzenia. Logowanie przez Microsoft jest planowane.',
+ q2:'Czy są treści 18+?',r2:'Nie. Takie mody są ukryte w katalogu, a ich instalacja jest zablokowana.',
+ q3:'Co z prywatnością?',r3:'Dane zostają na Twoim komputerze, a token konta jest szyfrowany przez Windows. Nie ma telemetrii. Launcher łączy się z serwerami Mojang, Modrinth, loaderów modów i Adoptium.',
+ q4:'Skąd wziąć OptiFine?',r4:'Z optifine.net: plik rozpowszechniają jego autorzy. Wybierz pobrany instalator w ustawieniach profilu, resztę zrobi launcher.',
+ q5:'Czy będą wersje na macOS i Linux?',r5:'Najpierw Windows. Inne systemy pojawią się później.',
+ legal:'NEXORA to nieoficjalny launcher. Nie jest powiązany z Mojang Studios ani Microsoft. Minecraft to znak towarowy Mojang.'}
+};
+(function(){
+  var root=document.documentElement,lang='ru';
+  function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+  var saved=store('nx-lang'),sys=(navigator.language||'ru').slice(0,2).toLowerCase();
+  lang=T[saved]?saved:(T[sys]?sys:'en');
+  function apply(l){
+    lang=l;root.lang=l;
+    document.querySelectorAll('[data-i]').forEach(function(el){var v=T[l][el.getAttribute('data-i')];if(v!==undefined)el.textContent=v});
+    document.querySelectorAll('.langs button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.l===l?'true':'false')});
+    store('nx-lang',l);
+  }
+  document.querySelectorAll('.langs button').forEach(function(b){b.addEventListener('click',function(){apply(b.dataset.l)})});
+  document.getElementById('theme').addEventListener('click',function(){
+    var dark=root.getAttribute('data-theme')==='dark'||(!root.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);
+    root.setAttribute('data-theme',dark?'light':'dark');
+  });
+  apply(lang);
+})();
+</script>
+
+</body>
+</html>
