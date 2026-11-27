@@ -1,3 +1,5 @@
+# Собирает установщик и выкладывает его в Releases под именем NEXORA-Launcher-Setup.exe (на него ведёт кнопка на сайте).
+# Если сборка упадёт, причина (последние строки лога) будет прямо на странице запуска, раздел Summary.
 name: Build Windows installer
 on:
   workflow_dispatch:
@@ -13,30 +15,74 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-      - run: npm test
+
+      - name: Установка зависимостей
+        shell: pwsh
+        run: |
+          Get-ChildItem | Select-Object -ExpandProperty Name | Out-String | Write-Host
+          if (-not (Test-Path package.json)) { throw 'В корне репозитория нет package.json: файлы проекта загружены не в корень' }
+          npm install --no-audit --no-fund 2>&1 | Tee-Object -FilePath install.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Тесты (не блокируют сборку)
+        id: tests
         continue-on-error: true
-      - run: npm run dist
+        shell: pwsh
+        run: |
+          npm test 2>&1 | Tee-Object -FilePath test.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Сборка установщика
+        shell: pwsh
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm run dist 2>&1 | Tee-Object -FilePath dist.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Привести имя установщика к NEXORA-Launcher-Setup.exe
         shell: pwsh
         run: |
           $f = Get-ChildItem dist -Filter *.exe -File | Where-Object { $_.Name -like '*Setup*' } | Select-Object -First 1
-          if (-not $f) { throw 'Установщик не найден в папке dist' }
+          if (-not $f) { Get-ChildItem dist -Recurse | Select-Object -First 40 | Out-String | Write-Host; throw 'Установщик не найден в папке dist' }
           if ($f.Name -ne 'NEXORA-Launcher-Setup.exe') { Rename-Item $f.FullName 'NEXORA-Launcher-Setup.exe' }
           Get-ChildItem dist -Filter *.exe -File
+
       - name: Версия из package.json
         id: ver
         shell: pwsh
         run: echo "v=$((Get-Content package.json | ConvertFrom-Json).version)" >> $env:GITHUB_OUTPUT
+
       - uses: actions/upload-artifact@v4
         with:
           name: NEXORA-Launcher-Setup
           path: dist/NEXORA-Launcher-Setup.exe
+
       - name: Опубликовать релиз
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}
           name: NEXORA Launcher ${{ steps.ver.outputs.v }}
           files: dist/NEXORA-Launcher-Setup.exe
+
+      - name: Итог в Summary
+        if: always()
+        shell: pwsh
+        env:
+          JOB_STATUS: ${{ job.status }}
+          TESTS_OUTCOME: ${{ steps.tests.outcome }}
+        run: |
+          $s = $env:GITHUB_STEP_SUMMARY
+          "## Результат" | Out-File $s -Append
+          "Тесты: **$env:TESTS_OUTCOME**. Сборка и релиз: **$env:JOB_STATUS**." | Out-File $s -Append
+          $logs = @()
+          if ($env:JOB_STATUS -ne 'success') { $logs += @('install.log', 'dist.log') }
+          if ($env:TESTS_OUTCOME -ne 'success') { $logs += 'test.log' }
+          foreach ($name in $logs) {
+            if (Test-Path $name) {
+              "### Последние строки лога: $name" | Out-File $s -Append
+              '```' | Out-File $s -Append
+              Get-Content $name -Tail 45 | Out-File $s -Append
+              '```' | Out-File $s -Append
+            }
+          }
