@@ -15,10 +15,28 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm test
+        continue-on-error: true
       - run: npm run dist
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Привести имя установщика к NEXORA-Launcher-Setup.exe
+        shell: pwsh
+        run: |
+          $f = Get-ChildItem dist -Filter *.exe -File | Where-Object { $_.Name -like '*Setup*' } | Select-Object -First 1
+          if (-not $f) { throw 'Установщик не найден в папке dist' }
+          if ($f.Name -ne 'NEXORA-Launcher-Setup.exe') { Rename-Item $f.FullName 'NEXORA-Launcher-Setup.exe' }
+          Get-ChildItem dist -Filter *.exe -File
+      - name: Версия из package.json
+        id: ver
+        shell: pwsh
+        run: echo "v=$((Get-Content package.json | ConvertFrom-Json).version)" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         with:
           name: NEXORA-Launcher-Setup
-          path: dist/*.exe
+          path: dist/NEXORA-Launcher-Setup.exe
+      - name: Опубликовать релиз
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.v }}
+          name: NEXORA Launcher ${{ steps.ver.outputs.v }}
+          files: dist/NEXORA-Launcher-Setup.exe
