@@ -32,6 +32,7 @@ export function Setup({ st, reload, onBack }) {
         <h3>Мой сервер на этом компьютере</h3>
         <p className="dim small" style={{ lineHeight: 1.6 }}>Ваш лаунчер уже хранит аккаунты у вас на компьютере. Друзья подключаются к вам по адресу ниже, пока ваш лаунчер открыт. Через интернет нужен VPN (Radmin, Tailscale, ZeroTier) или проброс порта.</p>
         {host && host.addresses.length > 0 && <div className="col" style={{ gap: 6 }}><span className="small dim">Адреса для друзей:</span>{host.addresses.map((a) => <div key={a} className="code">{a}</div>)}</div>}
+        <label className="row small" style={{ gap: 8 }}><Toggle on={!!(host && host.addresses && host.addresses.length)} onChange={async (v) => { try { setHost(await api.social.setLan(v)); } catch (e) { setErr(e.message); } }} />Разрешить подключения из моей локальной сети (по умолчанию только этот компьютер)</label>
         <button className="btn" disabled={busy} onClick={useLocal}><Icon name="power" />Использовать свой сервер</button>
       </section>
       {err && <span className="badge bad" style={{ gridColumn: '1 / -1', justifySelf: 'start' }}>{err}</span>}

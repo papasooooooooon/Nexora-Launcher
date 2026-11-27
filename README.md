@@ -1,4 +1,4 @@
-# NEXORA Launcher — Beta 1.9
+# NEXORA Launcher — 1.9.9 Pre Global
 
 Лаунчер Minecraft на Electron + React. Ядро запуска и сервер друзей написаны на чистом Node.js без внешних зависимостей.
 

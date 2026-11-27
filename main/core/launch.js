@@ -127,7 +127,7 @@ async function buildLaunch(profile, account, settings = {}) {
     user_type: (account && account.userType) || 'legacy',
     version_type: json.type || 'release',
     natives_directory: nativesDir,
-    launcher_name: 'NEXORA', launcher_version: '1.9-beta',
+    launcher_name: 'NEXORA', launcher_version: '1.9.9',
     classpath: cp,
     library_directory: P.libraries(),
     classpath_separator: path.delimiter,

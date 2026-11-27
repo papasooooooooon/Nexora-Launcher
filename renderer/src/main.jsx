@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { api, isMock, APP_LABEL } from './api.js';
-const APP_VERSION = '1.9.0-beta.1';
+const APP_VERSION = '1.9.9';
 import { setLanguage } from './i18n.js';
 import { Icon, Modal, ToastProvider, useToast } from './ui.jsx';
 import Home from './pages/Home.jsx';
@@ -62,6 +62,12 @@ function App() {
 
   useEffect(() => { if (cfg) applyTheme(cfg.theme); }, [cfg && cfg.theme]);
   useEffect(() => { if (cfg) setLanguage(cfg.lang || 'ru'); });
+  useEffect(() => { // первый запуск: язык системы, если человек его ещё не выбирал
+    if (!cfg || cfg.langChosen) return;
+    const sys = String(navigator.language || 'ru').slice(0, 2).toLowerCase();
+    const lang = ['ru', 'uk', 'pl', 'en'].includes(sys) ? sys : 'en';
+    setCfg({ lang, langChosen: true });
+  }, [cfg && cfg.langChosen]);
 
   const setCfg = useCallback(async (patch) => {
     setCfgState((c) => ({ ...c, ...patch, theme: { ...c.theme, ...(patch.theme || {}) }, skin: { ...c.skin, ...(patch.skin || {}) } }));
@@ -122,12 +128,12 @@ function App() {
         </div>
       </div>
       {showReleaseNotes && <Modal title={'Что нового в NEXORA ' + APP_LABEL} onClose={() => dismissReleaseNotes(false)} wide>
-        <div className="release-hero"><span className="badge accent">ОБНОВЛЕНИЕ</span><h2>NEXORA Launcher 1.9 BETA</h2><p className="dim">Новые возможности и улучшения лаунчера</p></div>
+        <div className="release-hero"><span className="badge accent">ОБНОВЛЕНИЕ</span><h2>NEXORA Launcher 1.9.9 Pre Global</h2><p className="dim">Новые возможности и улучшения лаунчера</p></div>
         <div className="release-list">
-          <div><b>OptiFine и Forge + OptiFine</b><p>Теперь это типы сборки: выберите установщик OptiFine один раз, лаунчер сам положит его в mods (Forge) или откроет официальный установщик.</p></div>
-          <div><b>Версии загрузчиков</b><p>Полный список сборок Forge, Fabric, Quilt и NeoForge и фильтр «только версии с этим загрузчиком».</p></div>
-          <div><b>Подсказки при вылете</b><p>После ошибки лаунчер объясняет причину: память, Java, зависимости модов, видеодрайвер.</p></div>
-          <div><b>Надёжность</b><p>Атомарная запись настроек, защита от двойного запуска, исправлен двойной учёт времени игры.</p></div>
+          <div><b>OptiFine, Forge + OptiFine, версии загрузчиков</b><p>Новые типы сборок, полный список версий Forge и фильтр версий Minecraft.</p></div>
+          <div><b>Безопасность</b><p>Токен аккаунта шифруется средствами Windows, сервер по умолчанию слушает только этот компьютер, усилены проверки.</p></div>
+          <div><b>Импорт и экспорт сборок</b><p>Переносите настройки сборки между компьютерами одним файлом.</p></div>
+          <div><b>Языки, подсказки при вылете, копирование лога</b><p>Язык выбирается по системе при первом запуске; в «Персонализации» есть раздел «О программе».</p></div>
         </div>
         <div className="row between wrap" style={{ marginTop: 20 }}>
           <button className="btn" onClick={() => dismissReleaseNotes(true)}>Больше не показывать</button>

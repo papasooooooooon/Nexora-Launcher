@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../main.jsx';
-import { api } from '../api.js';
+import { api, APP_LABEL } from '../api.js';
 import { LANGS } from '../i18n.js';
 import { Icon, Slider, useAsync } from '../ui.jsx';
 
@@ -22,9 +22,17 @@ export default function Personalize() {
       <section className="card col" style={{ marginBottom: 16 }}>
         <h3>Язык интерфейса</h3>
         <div className="row wrap">
-          {LANGS.map((l) => <button key={l.id} className={'chip' + ((cfg.lang || 'ru') === l.id ? ' on' : '')} onClick={() => setCfg({ lang: l.id })} lang={l.id}>{l.name}</button>)}
+          {LANGS.map((l) => <button key={l.id} className={'chip' + ((cfg.lang || 'ru') === l.id ? ' on' : '')} onClick={() => setCfg({ lang: l.id, langChosen: true })} lang={l.id}>{l.name}</button>)}
         </div>
         <span className="small dim">English · Українська · Русский · Polski</span>
+      </section>
+      <section className="card col" style={{ marginBottom: 16 }}>
+        <h3>О программе</h3>
+        <div className="small" style={{ lineHeight: 1.7 }}>
+          <b>NEXORA Launcher {APP_LABEL}</b> — неофициальный лаунчер. Он не связан с Mojang Studios и Microsoft; Minecraft — товарный знак Mojang.<br />
+          Данные хранятся только на вашем компьютере (папка лаунчера). Лаунчер обращается к серверам Mojang, Modrinth, Fabric/Quilt/Forge/NeoForge и Adoptium. Друзья и чат работают через сервер NEXORA (свой или друга); телеметрии нет.<br />
+          Контент 18+ в каталоге скрыт. OptiFine распространяется его авторами: скачайте файл с optifine.net.
+        </div>
       </section>
       <div className="grid g2">
         <section className="card col" style={{ gap: 18 }}>

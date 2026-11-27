@@ -1,7 +1,7 @@
 import { mock } from './mock.js';
 
 // В Electron API даёт preload.js; в обычном браузере (npm run build, открыть index.html) — демо-данные.
-export const APP_LABEL = 'Beta 1.9';
+export const APP_LABEL = '1.9.9 Pre Global';
 export const isMock = !window.nexora;
 export const api = window.nexora || mock;
 

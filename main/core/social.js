@@ -33,7 +33,7 @@ function request(method, p, body, { url, token } = {}) {
     const lib = u.protocol === 'https:' ? https : http;
     const req = lib.request({
       hostname: u.hostname, port: u.port || undefined, path: u.pathname + u.search, method, timeout: 10000,
-      headers: { 'Content-Type': 'application/json', 'User-Agent': 'NEXORA-Launcher/1.9', ...(data ? { 'Content-Length': Buffer.byteLength(data) } : {}), ...(tk ? { Authorization: 'Bearer ' + tk } : {}) },
+      headers: { 'Content-Type': 'application/json', 'User-Agent': 'NEXORA-Launcher/1.9.9', ...(data ? { 'Content-Length': Buffer.byteLength(data) } : {}), ...(tk ? { Authorization: 'Bearer ' + tk } : {}) },
     }, (res) => {
       const chunks = [];
       res.on('data', (c) => { chunks.push(c); if (chunks.length > 512) req.destroy(); });

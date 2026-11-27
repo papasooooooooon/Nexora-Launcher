@@ -15,14 +15,17 @@ const KINDS = {
   resourcepack: { project_type: 'resourcepack', dir: 'resourcepacks', ext: ['.zip'] },
 };
 
-function kindDir(profileId, kind) { return ensureDir(path.join(P.profiles(), profileId, KINDS[kind].dir)); }
-function manifestFile(profileId) { return path.join(P.profiles(), profileId, 'nexora-installed.json'); }
+// id сборки приходит из интерфейса: пускаем только вид a1b2c3d4 или default (защита от ../)
+const safeId = (id) => { if (!/^[a-f0-9]{8}$|^default$/.test(String(id))) throw new Error('Некорректный id сборки'); return id; };
+function kindDir(profileId, kind) { safeId(profileId); if (!KINDS[kind]) throw new Error('Неизвестный тип контента'); return ensureDir(path.join(P.profiles(), profileId, KINDS[kind].dir)); }
+function manifestFile(profileId) { safeId(profileId); return path.join(P.profiles(), profileId, 'nexora-installed.json'); }
 function readManifest(profileId) { return readJson(manifestFile(profileId), {}); }
 function writeManifest(profileId, m) { writeJson(manifestFile(profileId), m); }
 
 // opts: { query, kind, mc, loader, category, resolution, offset, limit, sort }
 async function search(opts) {
   opts = { ...opts, loader: ML(opts.loader) };
+  if (opts.query && ADULT_RE.test(opts.query)) return { total: 0, hits: [] }; // такие запросы не выполняем
   const kind = KINDS[opts.kind || 'mod'];
   const facets = [[`project_type:${kind.project_type}`]];
   if (opts.mc) facets.push([`versions:${opts.mc}`]);
@@ -44,9 +47,13 @@ async function search(opts) {
   };
 }
 
-// Контент 18+ в каталоге лаунчера не показываем (в том числе моды вроде «Jenny»).
-const ADULT_RE = /\b(jenny|nsfw|sexual\w*|sexy|sex|erotic\w*|hentai|lewd|porn\w*|nude|nudity|naked|18\+|futanari|fetish)\b/i;
-const isAdult = (h) => ADULT_RE.test(`${h.title || ''} ${h.slug || ''} ${h.description || ''}`);
+// Контент 18+ в каталоге лаунчера не показываем (в том числе моды вроде «Jenny») и не даём установить по id.
+// Проверка по ключевым словам в названии, адресе (slug), описании и категориях: основа гарантией не является, но ловит и слитные названия (SexMod, LewdCraft).
+const ADULT_RE = new RegExp([
+  'jenny', 'nsfw', 'r-?18\\b', '18\\+', 'adults? only', 'hentai', 'ecchi', 'lewd', 'erotic', 'porn', 'futanari', 'fetish', 'bdsm', 'kinky', 'lingerie', 'milf', 'horny', 'orgasm', 'seduc', 'nipple', 'boob', 'sensual',
+  '(?<![a-z])sex(?!t(?:ant|on|et|uple)|ton\\b)', '(?<![a-z])nud(?:e|ity)', '(?<![a-z])naked', '(?<![a-z])breasts?\\b', 'strip ?club', 'sexual',
+].join('|'), 'i');
+const isAdult = (h) => ADULT_RE.test(`${h.title || ''} ${h.slug || ''} ${h.description || ''} ${(h.categories || []).join(' ')}`);
 
 // Тематические подборки: несколько поисковых запросов, результаты объединяются и сортируются по загрузкам.
 const PRESETS = {
@@ -82,6 +89,7 @@ async function searchMany(opts) {
 
 async function project(id) {
   const p = await getJson(`${API}/project/${encodeURIComponent(id)}`);
+  if (isAdult(p)) throw new Error('Контент 18+ недоступен в этом лаунчере');
   return {
     id: p.id, slug: p.slug, title: p.title, description: p.description, body: p.body, icon: p.icon_url,
     gallery: (p.gallery || []).map(g => ({ url: g.url, title: g.title })), downloads: p.downloads,
@@ -106,6 +114,7 @@ async function install({ profileId, kind, projectId, mc, loader, title, withDeps
   const installed = [];
   const run = async (pid, isDep) => {
     if (done.has(pid)) return; done.add(pid);
+    if (!isDep) await project(pid); // бросает ошибку для контента 18+
     const v = await compatibleVersion(pid, { kind, mc, loader });
     if (!v) { if (isDep) return; throw new Error(`Нет версии для Minecraft ${mc}${loader && kind === 'mod' ? ' / ' + loader : ''}`); }
     const f = v.files.find(x => x.primary) || v.files[0];

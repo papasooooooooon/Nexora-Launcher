@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../main.jsx';
 import { api, LOADER_NAMES } from '../api.js';
-import { Icon, Modal, useAsync, Toggle } from '../ui.jsx';
+import { Icon, Modal, useAsync, Toggle, useToast } from '../ui.jsx';
 
 const TYPES = [['release', 'Релизы'], ['snapshot', 'Снапшоты'], ['old', 'Старые (beta/alpha)']];
 const LOADERS = ['vanilla', 'fabric', 'quilt', 'forge', 'neoforge', 'optifine', 'forge-optifine'];
@@ -108,6 +108,7 @@ function ProfileEditor({ profile, onClose, onSaved }) {
 export default function Versions() {
   const { profiles, selected, select, refresh, cfg } = useApp();
   const run = useAsync();
+  const toast = useToast();
   const [edit, setEdit] = useState(null); // null | 'new' | profile
   const [rename, setRename] = useState(null);
   const [del, setDel] = useState(null);
@@ -116,7 +117,10 @@ export default function Versions() {
     <div className="page">
       <div className="row between">
         <div className="page-title"><h1>Версии и сборки</h1><p>{profiles.length} шт.</p></div>
-        <button className="btn primary" onClick={() => setEdit('new')}><Icon name="plus" />Создать сборку</button>
+        <div className="row">
+          <button className="btn" onClick={async () => { const r = await run(() => api.profiles.import()); if (r && !r.canceled) { toast('Сборка импортирована', 'ok'); refresh(); } }}><Icon name="download" />Импорт сборки</button>
+          <button className="btn primary" onClick={() => setEdit('new')}><Icon name="plus" />Создать сборку</button>
+        </div>
       </div>
       <div className="grid g3">
         {profiles.map((p) => (
@@ -144,6 +148,7 @@ export default function Versions() {
               <button className="btn sm icon" title="Переименовать" onClick={() => setRename(p.id)}><Icon name="edit" size={15} /></button>
               <button className="btn sm icon" title="Копировать" onClick={async () => { await run(() => api.profiles.copy(p.id), 'Сборка скопирована'); refresh(); }}><Icon name="copy" size={15} /></button>
               <button className="btn sm icon" title="Открыть папку" onClick={() => api.openFolder(p.id)}><Icon name="folder" size={15} /></button>
+              <button className="btn sm icon" title="Экспорт настроек сборки" onClick={async () => { const r = await run(() => api.profiles.export(p.id)); if (r && !r.canceled) toast('Настройки сборки сохранены', 'ok'); }}><Icon name="upload" size={15} /></button>
               <div className="grow" />
               <button className="btn sm icon danger" title="Удалить" disabled={profiles.length < 2} onClick={() => setDel(p)}><Icon name="trash" size={15} /></button>
             </div>

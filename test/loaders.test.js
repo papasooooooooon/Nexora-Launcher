@@ -86,5 +86,33 @@ const t = async (name, fn) => { try { await fn(); passed++; console.log('  ok  '
     assert.deepStrictEqual(util.readJson(f), { a: 1 });
     assert.ok(!fs.existsSync(f + '.tmp'));
   });
+  await t('экспорт/импорт сборки: только безопасные поля, мусор отклоняется', () => {
+    const p = store.createProfile({ name: 'Моя', mc: '1.20.1', loader: 'forge', ram: 6144, optifineJar: 'C:/secret.jar' });
+    const ex = store.exportProfile(p.id);
+    assert.strictEqual(ex.nexoraProfile, 1);
+    assert.ok(!('optifineJar' in ex) && !('id' in ex));
+    const im = store.importProfile(JSON.parse(JSON.stringify(ex)));
+    assert.deepStrictEqual([im.mc, im.loader, im.ram, im.versionId], ['1.20.1', 'forge', 6144, '']);
+    assert.throws(() => store.importProfile({ mc: '1.20.1' }), /не файл/);
+    assert.throws(() => store.importProfile({ nexoraProfile: 1, mc: '../../x' }), /версии/);
+    assert.strictEqual(store.importProfile({ nexoraProfile: 1, mc: '1.20.1', loader: 'evil', ram: 999999 }).ram, 32768);
+  });
+  await t('токен шифруется кодеком и читается обратно; без кодека работает как раньше', () => {
+    store.setConfig({ social: { token: 'secret-token' } });
+    assert.strictEqual(store.getConfig().social.token, 'secret-token');
+    store.setSecretCodec({ encrypt: (t) => Buffer.from(t).toString('base64'), decrypt: (b) => Buffer.from(b, 'base64').toString() });
+    store.setConfig({});
+    const raw = JSON.parse(fs.readFileSync(util.P.config(), 'utf8'));
+    assert.ok(raw.social.token.startsWith('enc:') && !raw.social.token.includes('secret-token'));
+    assert.strictEqual(store.getConfig().social.token, 'secret-token');
+    store.setSecretCodec(null);
+    assert.strictEqual(store.getConfig().social.token, '');
+    store.setConfig({ social: { token: '' } });
+  });
+  await t('modrinth: некорректный id сборки отклоняется (защита от ../)', () => {
+    const mr = require('../main/core/modrinth');
+    assert.throws(() => mr.listInstalled('../../etc', 'mod'), /id сборки/);
+    assert.throws(() => mr.listInstalled('default', 'evil'), /тип/);
+  });
   console.log(`\n${passed} passed`);
 })();

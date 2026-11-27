@@ -65,6 +65,21 @@ handle('profiles:list', () => store.listProfiles());
 handle('profiles:create', (d) => store.createProfile(d));
 handle('profiles:update', (id, patch) => store.updateProfile(id, patch));
 handle('profiles:copy', (id) => store.copyProfile(id));
+handle('profiles:export', async (id) => {
+  const data = store.exportProfile(id);
+  const r = await dialog.showSaveDialog(win, { defaultPath: (data.name || 'profile').replace(/[^\w\-]+/g, '_') + '.nexora-profile.json', filters: [{ name: 'NEXORA profile', extensions: ['json'] }] });
+  if (r.canceled || !r.filePath) return { canceled: true };
+  fs.writeFileSync(r.filePath, JSON.stringify(data, null, 2));
+  return { path: r.filePath };
+});
+handle('profiles:import', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'NEXORA profile', extensions: ['json'] }] });
+  if (r.canceled || !r.filePaths[0]) return { canceled: true };
+  if (fs.statSync(r.filePaths[0]).size > 100000) throw new Error('Файл слишком большой для настроек сборки');
+  let data;
+  try { data = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); } catch (_) { throw new Error('Файл повреждён: это не JSON'); }
+  return store.importProfile(data);
+});
 handle('profiles:delete', (id) => store.deleteProfile(id));
 
 // ---- версии ----
@@ -248,6 +263,7 @@ handle('social:invite', () => {
 handle('social:acceptInvite', (code) => social.acceptInvite(code));
 handle('social:openInternet', () => hostServer.openInternet());
 handle('social:closeInternet', () => hostServer.closeInternet());
+handle('social:setLan', (on) => hostServer.setLan(on));
 handle('social:hostStatus', () => hostServer.info());
 handle('social:hostStart', () => hostServer.start());
 handle('social:hostStop', () => hostServer.stop());
@@ -259,5 +275,12 @@ function pushPresence() {
 }
 setInterval(pushPresence, 25000).unref();
 
-app.whenReady().then(() => { nativeTheme.themeSource = 'dark'; createWindow(); hostServer.autostart().then(pushPresence); });
+app.whenReady().then(() => {
+  nativeTheme.themeSource = 'dark';
+  try {
+    const { safeStorage } = require('electron');
+    if (safeStorage.isEncryptionAvailable()) store.setSecretCodec({ encrypt: (t) => safeStorage.encryptString(t).toString('base64'), decrypt: (b) => safeStorage.decryptString(Buffer.from(b, 'base64')) });
+  } catch (_) { /* без шифрования: токен хранится как раньше */ }
+  store.setConfig({}); // перезапись конфига уже с шифрованием токена
+  createWindow(); hostServer.autostart().then(pushPresence); });
 app.on('window-all-closed', async () => { if (game) game.child.kill(); await Promise.race([social.goOffline(), new Promise((r) => setTimeout(r, 1500))]); hostServer.flush(); app.quit(); });

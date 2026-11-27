@@ -17,7 +17,7 @@ contextBridge.exposeInMainWorld('nexora', {
   openExternal: (u) => ipcRenderer.send('shell:open', u),
   openFolder: (id) => ipcRenderer.send('shell:openFolder', id),
   config: { get: () => invoke('config:get'), set: (p) => invoke('config:set', p) },
-  profiles: {
+  profiles: { export: (id) => invoke('profiles:export', id), import: () => invoke('profiles:import'),
     list: () => invoke('profiles:list'), create: (d) => invoke('profiles:create', d),
     update: (id, p) => invoke('profiles:update', id, p), copy: (id) => invoke('profiles:copy', id), delete: (id) => invoke('profiles:delete', id),
   },
@@ -44,7 +44,7 @@ contextBridge.exposeInMainWorld('nexora', {
   social: {
     status: () => invoke('social:status'), setUrl: (u) => invoke('social:setUrl', u), register: (u, p) => invoke('social:register', u, p),
     login: (u, p) => invoke('social:login', u, p), logout: () => invoke('social:logout'), friends: () => invoke('social:friends'),
-    action: (a, n) => invoke('social:friendAction', a, n), getChat: (n) => invoke('social:getChat', n), sendChat: (n, m) => invoke('social:sendChat', n, m), hostStatus: () => invoke('social:hostStatus'), invite: () => invoke('social:invite'), acceptInvite: (c) => invoke('social:acceptInvite', c), openInternet: () => invoke('social:openInternet'), closeInternet: () => invoke('social:closeInternet'),
+    action: (a, n) => invoke('social:friendAction', a, n), getChat: (n) => invoke('social:getChat', n), sendChat: (n, m) => invoke('social:sendChat', n, m), hostStatus: () => invoke('social:hostStatus'), setLan: (v) => invoke('social:setLan', v), invite: () => invoke('social:invite'), acceptInvite: (c) => invoke('social:acceptInvite', c), openInternet: () => invoke('social:openInternet'), closeInternet: () => invoke('social:closeInternet'),
     hostStart: () => invoke('social:hostStart'), ensureLocal: () => invoke('social:ensureLocal'), hostStop: () => invoke('social:hostStop'),
   },
   background: { pick: () => invoke('background:pick') },

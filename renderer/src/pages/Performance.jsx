@@ -120,7 +120,7 @@ export default function Performance() {
       </section>
 
       {game.logs.length > 0 && (
-        <section className="card col"><h3>Лог игры</h3><div className="code" style={{ maxHeight: 220, overflow: 'auto', whiteSpace: 'pre-wrap' }}>{game.logs.join('')}</div></section>
+        <section className="card col"><div className="row between"><h3 style={{ margin: 0 }}>Лог игры</h3><button className="btn sm" onClick={() => navigator.clipboard.writeText(game.logs.join('')).catch(() => {})}><Icon name="copy" size={14} />Копировать лог</button></div><div className="code" style={{ maxHeight: 220, overflow: 'auto', whiteSpace: 'pre-wrap' }}>{game.logs.join('')}</div></section>
       )}
     </div>
   );

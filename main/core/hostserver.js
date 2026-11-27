@@ -12,7 +12,7 @@ let srv = null;
 let external = false; // порт уже занят другим экземпляром NEXORA — просто используем его
 let port = 8787;
 
-const addresses = () => Object.values(os.networkInterfaces()).flat()
+const addresses = () => !store.getConfig().social.hostLan ? [] : Object.values(os.networkInterfaces()).flat()
   .filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => `http://${i.address}:${port}`);
 const info = () => ({ running: !!srv || external, external, port, addresses: addresses(), tunnel: tunnel.info() });
 
@@ -33,7 +33,7 @@ async function start(opts = {}) {
   const { createServer } = require('../../server/server');
   const s = createServer({ dataFile: opts.dataFile || path.join(P.root(), 'social-server.json'), trustProxy: 'cloudflare' });
   try {
-    await new Promise((res, rej) => { s.once('error', rej); s.listen(port, '0.0.0.0', res); });
+    await new Promise((res, rej) => { s.once('error', rej); s.listen(port, store.getConfig().social.hostLan ? '0.0.0.0' : '127.0.0.1', res); });
     srv = s;
     port = s.address().port;
   } catch (e) {
@@ -82,4 +82,11 @@ async function openInternet(opts) {
 function closeInternet() { tunnel.stop(); return info(); }
 
 const flush = () => { if (srv) srv.flush(); };
-module.exports = { start, stop, ensureLocal, autostart, info, flush, openInternet, closeInternet };
+// Разрешить подключения из локальной сети (по умолчанию сервер слушает только этот компьютер).
+async function setLan(on) {
+  store.setConfig({ social: { hostLan: !!on } });
+  if (srv) { await stop(); await start(); }
+  return info();
+}
+
+module.exports = { setLan, start, stop, ensureLocal, autostart, info, flush, openInternet, closeInternet };

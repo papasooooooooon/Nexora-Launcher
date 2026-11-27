@@ -5,9 +5,20 @@ const path = require('path');
 const crypto = require('crypto');
 const { P, ensureDir, readJson, writeJson } = require('./util');
 
+// Секреты (токен друзей) шифруются средствами ОС (Electron safeStorage); main.js подключает кодек. В тестах кодека нет, токен хранится как есть.
+let codec = null;
+const setSecretCodec = (c) => { codec = c; };
+const PFX = 'enc:';
+const seal = (v) => (codec && v && !String(v).startsWith(PFX) ? PFX + codec.encrypt(String(v)) : v);
+const unseal = (v) => {
+  if (!v || !String(v).startsWith(PFX)) return v;
+  try { return codec ? codec.decrypt(String(v).slice(PFX.length)) : ''; } catch (_) { return ''; } // не расшифровать (другой компьютер/пользователь): просто войти заново
+};
+
 const DEFAULT_CONFIG = {
   nickname: 'Player',
   welcomed: false,
+  langChosen: false,
   newsDismissedVersion: '',
   ram: 4096,
   threads: 0,
@@ -23,11 +34,12 @@ const DEFAULT_CONFIG = {
     animations: 'smooth', layout: 'sidebar', background: '', radius: 16,
   },
   skin: { active: null, model: 'classic' },
-  social: { url: '', token: '', username: '', pendingFriend: '', hostEnabled: false, share: { enabled: false, host: '', port: 25565, name: '' } },
+  social: { url: '', token: '', username: '', pendingFriend: '', hostEnabled: false, hostLan: false, share: { enabled: false, host: '', port: 25565, name: '' } },
 };
 
 function getConfig() {
   const c = readJson(P.config(), {});
+  if (c.social && c.social.token) c.social = { ...c.social, token: unseal(c.social.token) };
   return { ...DEFAULT_CONFIG, ...c, theme: { ...DEFAULT_CONFIG.theme, ...(c.theme || {}) }, skin: { ...DEFAULT_CONFIG.skin, ...(c.skin || {}) }, social: mergeSocial(DEFAULT_CONFIG.social, c.social) };
 }
 function mergeSocial(a, b) { return { ...a, ...(b || {}), share: { ...a.share, ...((b && b.share) || {}) } }; }
@@ -37,7 +49,7 @@ function setConfig(patch) {
   if (patch.theme) next.theme = { ...cur.theme, ...patch.theme };
   if (patch.skin) next.skin = { ...cur.skin, ...patch.skin };
   if (patch.social) next.social = mergeSocial(cur.social, patch.social);
-  writeJson(P.config(), next);
+  writeJson(P.config(), next.social && next.social.token ? { ...next, social: { ...next.social, token: seal(next.social.token) } } : next);
   return next;
 }
 
@@ -91,6 +103,27 @@ function deleteProfile(id, withFiles = true) {
   return list;
 }
 
+// Экспорт/импорт настроек сборки (без миров и файлов): файл .nexora-profile.json
+const EXPORT_KEYS = ['name', 'mc', 'loader', 'loaderVersion', 'ram', 'optimized', 'jvmArgs', 'threads'];
+function exportProfile(id) {
+  const p = listProfiles().find((x) => x.id === id);
+  if (!p) throw new Error('Профиль не найден');
+  const out = { nexoraProfile: 1 };
+  for (const k of EXPORT_KEYS) if (p[k] !== undefined) out[k] = p[k];
+  return out;
+}
+function importProfile(data) {
+  if (!data || data.nexoraProfile !== 1) throw new Error('Это не файл сборки NEXORA');
+  if (typeof data.mc !== 'string' || !/^[\w.\-]{1,40}$/.test(data.mc)) throw new Error('В файле нет корректной версии Minecraft');
+  const loader = ['vanilla', 'fabric', 'quilt', 'forge', 'neoforge', 'optifine', 'forge-optifine'].includes(data.loader) ? data.loader : 'vanilla';
+  const ram = Math.min(32768, Math.max(0, Number(data.ram) || 0));
+  const p = createProfile({ name: String(data.name || 'Импорт').slice(0, 60), mc: data.mc, loader, loaderVersion: String(data.loaderVersion || '').slice(0, 60), ram, optimized: data.optimized !== false });
+  const extra = {};
+  if (typeof data.jvmArgs === 'string') extra.jvmArgs = data.jvmArgs.slice(0, 500);
+  if (Number(data.threads) > 0) extra.threads = Math.min(64, Number(data.threads));
+  return Object.keys(extra).length ? updateProfile(p.id, extra) : p;
+}
+
 // ----- статистика -----
 function addPlaytime(profileId, seconds) {
   const c = getConfig();
@@ -139,4 +172,4 @@ function skinDataUrl(id) {
   return 'data:image/png;base64,' + fs.readFileSync(path.join(P.skins(), s.file)).toString('base64');
 }
 
-module.exports = { getConfig, setConfig, listProfiles, createProfile, updateProfile, copyProfile, deleteProfile, addPlaytime, listSkins, addSkin, addSkinBuffer, removeSkin, setSkinModel, skinDataUrl };
+module.exports = { exportProfile, importProfile, setSecretCodec, getConfig, setConfig, listProfiles, createProfile, updateProfile, copyProfile, deleteProfile, addPlaytime, listSkins, addSkin, addSkinBuffer, removeSkin, setSkinModel, skinDataUrl };

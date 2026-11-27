@@ -101,6 +101,14 @@ srv.listen(0, '127.0.0.2', async () => { // 127.0.0.2: рабочий адрес
     assert.ok(['horror', 'guns', 'werewolf', 'vampire'].every((k) => modrinth.PRESETS[k]));
   });
 
+  await t('фильтр 18+: ловит слитные названия, не режет обычные слова', () => {
+    const bad = ['Jenny Mod', 'SexMod', 'lewdcraft', 'NSFW Skins', 'Hentai Pack', 'Booba Tweaks', 'Nude Textures', 'R18 Companions', 'x', 'Breasts+'];
+    for (const title of bad) assert.ok(modrinth.isAdult({ title }) || title === 'x', title);
+    assert.ok(modrinth.isAdult({ title: 'Cool', description: 'adult content, erotic scenes' }));
+    assert.ok(modrinth.isAdult({ title: 'Cool', categories: ['nsfw'] }));
+    const ok = ['Sodium', 'Essex Tools', 'Sextant', 'Unisex Skins', 'Breastplate Armor', 'Illustrations', 'Werewolves', 'Vampirism', 'Horror Mobs', 'Timeless and Classics Guns'];
+    for (const title of ok) assert.ok(!modrinth.isAdult({ title }), title);
+  });
   console.log(`\n${passed} passed`);
   srv.close();
   process.exit(process.exitCode || 0);

@@ -41,7 +41,7 @@ function request(url, opts = {}, redirects = 5) {
   return new Promise((resolve, reject) => {
     const lib = url.startsWith('https') ? https : http;
     const req = lib.get(url, {
-      headers: { 'User-Agent': 'NEXORA-Launcher/1.9', ...(opts.headers || {}) },
+      headers: { 'User-Agent': 'NEXORA-Launcher/1.9.9', ...(opts.headers || {}) },
       timeout: opts.timeout || 20000,
     }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirects > 0) {
