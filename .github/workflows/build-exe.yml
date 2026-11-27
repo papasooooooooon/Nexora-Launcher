@@ -37,7 +37,10 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: |
-          npm run dist 2>&1 | Tee-Object -FilePath dist.log
+          node build.mjs 2>&1 | Tee-Object -FilePath dist.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          # --publish never: иначе electron-builder в CI пытается выложить файл сам и просит GH_TOKEN
+          npx electron-builder --publish never 2>&1 | Tee-Object -FilePath dist.log -Append
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Привести имя установщика к NEXORA-Launcher-Setup.exe
